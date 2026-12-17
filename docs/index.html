@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111312">
+  <meta name="description" content="Hand Tracker — трекинг рук с веб-камеры в реальном времени на Python, MediaPipe и OpenCV.">
+  <title>Hand Tracker — трекинг рук в реальном времени</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --base: #111312;
+      --panel: #191c1a;
+      --ink: #f3f5ef;
+      --muted: #bec7bf;
+      --line: #333c35;
+      --mint: #b6eac9;
+      --mono: "JetBrains Mono", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--base);
+      font: 16px/1.6 Inter, system-ui, sans-serif;
+    }
+    h1, h2, h3, p, figure, dl, dd { margin: 0; }
+    a { color: inherit; }
+    code, kbd { font-family: var(--mono); }
+    :focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+    [id] { scroll-margin-top: 20px; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    .between { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .bar { border-bottom: 1px solid var(--line); }
+    .bar .wrap { min-height: 67px; }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-size: .96rem;
+      font-weight: 750;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      aspect-ratio: 1;
+      border: 1px solid #587461;
+      border-radius: 6px;
+      background: #222f27;
+      color: var(--mint);
+    }
+    .mark::after {
+      content: "";
+      width: 8px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 3px #b6eac92c;
+    }
+    nav { display: flex; gap: 24px; font-size: .86rem; font-weight: 600; }
+    nav a { color: var(--muted); text-decoration: none; }
+    nav a:hover, footer a:hover { color: var(--mint); }
+    nav .repo { color: var(--ink); }
+    .hero {
+      background:
+        radial-gradient(ellipse at 79% 40%, #263b2c88, transparent 56%),
+        var(--base);
+    }
+    .hero .wrap {
+      display: grid;
+      grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+      align-items: center;
+      gap: clamp(32px, 6vw, 80px);
+      padding-block: 66px 56px;
+    }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--mint);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      font: 600 .72rem/1.4 var(--mono);
+    }
+    .eyebrow::before { content: ""; width: 20px; height: 1px; background: var(--mint); opacity: .8; }
+    h1 {
+      margin-block: 20px;
+      font-size: clamp(4rem, 8vw, 7.4rem);
+      font-weight: 760;
+      line-height: .87;
+      letter-spacing: -.065em;
+    }
+    h1 span { display: block; color: var(--mint); }
+    .intro { max-width: 380px; color: var(--muted); font-size: 1.04rem; line-height: 1.7; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 11px 15px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      font-size: .88rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .primary { background: var(--mint); color: #141d17; }
+    .primary:hover { background: #d3f6df; }
+    .secondary { background: #1b201c; border-color: #445348; }
+    .secondary:hover { background: #26332a; }
+    .camera {
+      min-width: 0;
+      overflow: hidden;
+      margin: 0;
+      background: #151917;
+      border: 1px solid #45544a;
+      border-radius: 14px;
+      box-shadow: 0 18px 48px #0006;
+    }
+    .camera-head, figcaption {
+      padding: 11px 15px;
+      font: .72rem/1.35 var(--mono);
+      letter-spacing: .06em;
+    }
+    .camera-head {
+      border-bottom: 1px solid var(--line);
+      color: #e4eee6;
+      text-transform: uppercase;
+    }
+    .recording { display: inline-flex; align-items: center; gap: 7px; color: var(--mint); }
+    .recording::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .camera video {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 768 / 574;
+      background: #080a08;
+      object-fit: contain;
+    }
+    figcaption { border-top: 1px solid var(--line); color: var(--muted); }
+    figcaption a:hover { color: var(--mint); }
+    .stack { border-block: 1px solid var(--line); background: #171b18; }
+    .stack .wrap { min-height: 62px; justify-content: flex-start; gap: 12px 25px; padding-block: 11px; }
+    .stack h2 {
+      padding-right: 22px;
+      border-right: 1px solid var(--line);
+      color: var(--muted);
+      font: .73rem var(--mono);
+      text-transform: uppercase;
+      letter-spacing: .10em;
+    }
+    .stack ul { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; }
+    .stack li { color: #e8eee8; font-size: .88rem; font-weight: 650; }
+    .details {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 36px;
+      margin-block: 62px 68px;
+    }
+    .details h2 { margin-bottom: 17px; font-size: clamp(1.55rem, 3.2vw, 2.45rem); line-height: 1.12; letter-spacing: -.045em; }
+    .features { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .features li { padding: 13px 15px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+    .features h3 { margin-bottom: 3px; font-size: .93rem; color: var(--ink); }
+    .features p, .setup-note { color: var(--muted); font-size: .86rem; }
+    .keys { display: flex; flex-wrap: wrap; gap: 8px 15px; margin-top: 15px; }
+    .keys div { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .8rem; }
+    kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid #4d6353;
+      border-radius: 4px;
+      background: #233127;
+      color: var(--mint);
+    }
+    .terminal {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #0c0f0d;
+    }
+    .terminal-head {
+      min-height: 44px;
+      padding: 6px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #202722;
+      color: var(--muted);
+      font: .78rem var(--mono);
+    }
+    .terminal button {
+      padding: 4px 8px;
+      border: 1px solid #53675a;
+      border-radius: 5px;
+      color: var(--ink);
+      background: transparent;
+      font-size: .74rem;
+      cursor: pointer;
+    }
+    .terminal button:hover { background: #324338; }
+    .terminal pre {
+      margin: 0;
+      padding: 14px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--mint);
+      font: .79rem/1.9 var(--mono);
+    }
+    .setup-note { margin-top: 12px; }
+    footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
+    footer .wrap { min-height: 65px; padding-block: 12px; }
+    .skip {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      padding: 8px 12px;
+      color: var(--base);
+      background: var(--mint);
+      transform: translateY(-150%);
+    }
+    .skip:focus { transform: none; z-index: 1; }
+
+    @media (max-width: 760px) {
+      .hero .wrap, .details { grid-template-columns: 1fr; }
+      .hero .wrap { padding-block: 44px 30px; }
+      .details { margin-block: 40px; }
+      h1 { font-size: clamp(4rem, 13vw, 6rem); }
+    }
+    @media (max-width: 470px) {
+      .wrap { width: calc(100% - 32px); }
+      .bar .wrap { min-height: 58px; }
+      nav { gap: 14px; }
+      nav a:first-child { display: none; }
+      .button { padding-inline: 12px; }
+      .stack .wrap { align-items: start; flex-direction: column; gap: 9px; }
+      .stack h2 { padding: 0; border: 0; }
+      .stack ul { gap: 6px 12px; }
+      figcaption { flex-wrap: wrap; gap: 5px 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="bar" id="top">
+    <div class="wrap between">
+      <a class="brand" href="#top"><span class="mark" aria-hidden="true"></span>Hand Tracker</a>
+      <nav aria-label="Навигация по странице">
+        <a href="#features">Возможности</a>
+        <a href="#start">Запуск</a>
+        <a class="repo" href="https://github.com/qqwozz/hand_tracker">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="title">
+      <div class="wrap">
+        <div>
+          <p class="eyebrow">Компьютерное зрение</p>
+          <h1 id="title">Hand <span>Tracker</span></h1>
+          <p class="intro">Трекинг рук с веб-камеры в реальном времени. MediaPipe находит ключевые точки, а OpenCV рисует скелет поверх видео.</p>
+          <div class="actions">
+            <a class="button primary" href="#demo" id="watch"><span aria-hidden="true">▶</span> Смотреть демо</a>
+            <a class="button secondary" href="#start">Запустить локально <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <figure class="camera" id="demo">
+          <div class="camera-head between">
+            <span>Hand Tracker</span>
+            <span class="recording">Запись демо</span>
+          </div>
+          <video id="demo-video" width="768" height="574" controls playsinline preload="metadata" poster="./tracking-preview.jpg" aria-label="Запись работы трекера рук">
+            <source src="./tracking-demo.mp4" type="video/mp4">
+            <a href="./tracking-demo.mp4">Открыть видео</a>
+          </video>
+          <figcaption class="between">
+            <span>Ключевые точки поверх кадра камеры</span>
+            <a href="https://github.com/qqwozz/hand_tracker/blob/main/assets/hand.gif">Оригинал на GitHub ↗</a>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="stack" aria-labelledby="stack-title">
+      <div class="wrap between">
+        <h2 id="stack-title">Стек проекта</h2>
+        <ul role="list"><li>Python</li><li>MediaPipe</li><li>OpenCV</li><li>NumPy</li></ul>
+      </div>
+    </section>
+
+    <div class="details wrap">
+      <section id="features" aria-labelledby="features-title">
+        <h2 id="features-title">Возможности</h2>
+        <ul class="features" role="list">
+          <li><h3>Трекинг до двух рук</h3><p>MediaPipe определяет ключевые точки и различает правую и левую руку.</p></li>
+          <li><h3>Сглаживание движения</h3><p>Экспоненциальное сглаживание уменьшает дрожание точек между кадрами.</p></li>
+          <li><h3>Интерфейс камеры</h3><p>Поверх видео отображаются скелет, частота кадров и статус трекинга.</p></li>
+        </ul>
+        <dl class="keys" aria-label="Горячие клавиши">
+          <div><dt><kbd>M</kbd></dt><dd>Зеркало</dd></div>
+          <div><dt><kbd>S</kbd></dt><dd>Скриншот</dd></div>
+          <div><dt><kbd>Q</kbd></dt><dd>Выход</dd></div>
+        </dl>
+      </section>
+
+      <section id="start" aria-labelledby="start-title">
+        <h2 id="start-title">Локальный запуск</h2>
+        <div class="terminal">
+          <div class="terminal-head between">
+            <span>Терминал</span>
+            <button type="button" id="copy" hidden>Копировать</button>
+          </div>
+          <pre><code id="commands">git clone https://github.com/qqwozz/hand_tracker.git
+cd hand_tracker/app
+python -m pip install -r requirements.txt
+python main.py</code></pre>
+        </div>
+        <p class="setup-note">Для запуска нужна веб-камера. Модель <code>hand_landmarker.task</code> уже есть в папке <code>app</code>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap between">
+      <p>Hand Tracker · <a href="https://github.com/qqwozz">Dima Kiselev</a></p>
+      <a href="https://github.com/qqwozz/hand_tracker/blob/main/LICENSE">Лицензия MIT</a>
+    </div>
+  </footer>
+
+  <script>
+    const watch = document.querySelector("#watch");
+    const video = document.querySelector("#demo-video");
+    watch.addEventListener("click", () => {
+      video.play().catch(() => video.focus({ preventScroll: true }));
+    });
+
+    const copy = document.querySelector("#copy");
+    const commands = document.querySelector("#commands");
+    if (navigator.clipboard?.writeText) {
+      copy.hidden = false;
+      let reset;
+      copy.addEventListener("click", async () => {
+        window.clearTimeout(reset);
+        try {
+          await navigator.clipboard.writeText(commands.textContent);
+          copy.textContent = "Скопировано";
+        } catch {
+          copy.textContent = "Выделите команды";
+        }
+        reset = window.setTimeout(() => { copy.textContent = "Копировать"; }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>
